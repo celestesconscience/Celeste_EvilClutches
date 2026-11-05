@@ -1,0 +1,55 @@
+using UnityEngine;
+
+public class PatrollingEnemy : MonoBehaviour
+{
+    // Patrolling Enemy Movement Variables
+    public Transform pointLeft; // The first point between which the enemy patrols
+    public Transform pointRight; // The second point between which the enemy patrols
+    private Transform currentPoint; // The current point towards which the enemy is moving   
+    public float speed = 4f; // The speed at which the enemy moves between points
+
+    // Patrolling Enemy Components
+    private Rigidbody2D rb; // The Rigidbody2D component attached to the enemy
+    private SpriteRenderer sprite; // The SpriteRenderer component attached to the enemy
+
+    // ================== INITIALIZATION ==========================
+    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    void Start()
+    {
+        rb = GetComponent<Rigidbody2D>();
+        sprite = GetComponent<SpriteRenderer>();
+        currentPoint = pointRight.transform; // Set the initial current point to the right point
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+        // ================== PATROLLING ENEMY MOVEMENT ==========================
+        Vector2 point = currentPoint.position - transform.position; // Calculate the direction vector from the enemy's 
+        // current position to the current point
+
+        if(currentPoint == pointRight) // If the current point is the right point
+        {   
+            rb.linearVelocity = new Vector2(speed, rb.linearVelocity.y); // Move the enemy to the right
+        }
+        else // If the current point is the left point
+        {
+            rb.linearVelocity = new Vector2(-speed, rb.linearVelocity.y); // Move the enemy to the left
+        }
+
+        if(Mathf.Abs(transform.position.x - currentPoint.position.x) < 0.5f) // If the enemy is close enough to the current point
+        {
+            // Switch to the other point for patrolling
+            if(currentPoint == pointRight)
+            {
+                currentPoint = pointLeft; // Switch to the left point
+                sprite.flipX = true; // Flip the sprite to face left
+            }
+            else
+            {
+                currentPoint = pointRight; // Switch to the right point
+                sprite.flipX = false; // Flip the sprite to face right
+            }
+        }
+    }
+}

@@ -5,45 +5,77 @@ using UnityEngine;
 public class Platformer_Movement : MonoBehaviour
 {
     // Movement Variables
-    public float moveSpeed = 5f;
-    public float jumpForce = 10f;
-    public float moveDir = 0f;
-    private Rigidbody2D rb;
-    private bool isGrounded = false;
-    public Transform groundCheck;
-    public float groundCheckRadius = .2f;
-    public LayerMask groundLayer;
+    public float moveSpeed = 5f; // The speed at which the character moves horizontally
+    public float jumpForce = 10f; // The force applied to the character when jumping
+    public float moveDir = 0f; // The direction in which the character is moving horizontally
+    private Rigidbody2D rb; // The Rigidbody2D component attached to the character
 
+    // Ground Check Variables
+    private bool isGrounded = false; // Indicates whether the character is on the ground
+    public Transform groundCheck; // The point from which the ground check is performed
+    public float groundCheckRadius = 0.2f; // The radius of the ground check
+    public LayerMask groundLayer; // The layer mask for the ground
+
+    // Player Animation Variables
+    private Animator animator; // The Animator component attached to the character
+    private SpriteRenderer sprite; // The SpriteRenderer component attached to the character
+
+
+    // ================== INITIALIZATION ==========================
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
+        animator = GetComponent<Animator>();
+        sprite = GetComponent<SpriteRenderer>();
     }
 
     // Update is called once per frame
     void Update()
     {
-        if(Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.RightArrow)) moveDir= -1f;
-        if(Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.LeftArrow)) moveDir = 1f;
+        // ================== MOVEMENT ==========================
+        // Handle horizontal movement input
+        if(Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.RightArrow)) moveDir= -1f; // Move left
+        if(Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.LeftArrow)) moveDir = 1f; // Move right
         if(
-            (!Input.GetKey(KeyCode.A) && !Input.GetKey(KeyCode.D)) ||
-            (Input.GetKey(KeyCode.A) && Input.GetKey(KeyCode.D)) 
+            (!Input.GetKey(KeyCode.A) && !Input.GetKey(KeyCode.D)) || // No keys pressed
+            (Input.GetKey(KeyCode.A) && Input.GetKey(KeyCode.D)) // Both left and right keys pressed
         ) {
-
+            // Stop horizontal movement if no keys are pressed or both left and right keys are pressed
             moveDir = 0;
         }
 
+        // Apply horizontal movement
         rb.linearVelocity = new Vector2(moveDir * moveSpeed, rb.linearVelocity.y);
 
-        if(Input.GetKeyDown(KeyCode.Space) && isGrounded)
+        // ================== ANIMATION ==========================
+        if(rb.linearVelocity.x < 0)
         {
-            rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
+            sprite.flipX = true; // Flip the sprite to face right when moving right
         }
+        else if(rb.linearVelocity.x > 0)
+        {
+            sprite.flipX = false; // Flip the sprite to face left when moving left
+        }
+
+        animator.SetFloat("Speed", Mathf.Abs(rb.linearVelocity.x)); // Update the animator with the absolute value of 
+        // moveDir to reflect movement speed
+        animator.SetBool("IsJumping", !isGrounded); // Update the animator with the jumping state based on 
+        // whether the character is grounded
+
+        // ================== JUMP ==========================
+        // Handle jump input
+        if(Input.GetKeyDown(KeyCode.Space) && isGrounded) // If the space key is pressed and the character is on the ground
+        {
+            rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce); // Then, Apply jump force
+        }
+        
     }
 
+    // ================== GROUND CHECK ==========================
     private void FixedUpdate()
     {
-        isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
+        isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer); // Check if the character is on the ground
 
     }
 }
