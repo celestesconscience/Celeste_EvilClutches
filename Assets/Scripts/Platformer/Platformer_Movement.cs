@@ -9,6 +9,7 @@ public class Platformer_Movement : MonoBehaviour
     public float jumpForce = 10f; // The force applied to the character when jumping
     public float moveDir = 0f; // The direction in which the character is moving horizontally
     private Rigidbody2D rb; // The Rigidbody2D component attached to the character
+    private Vector3 spawnLocation;
 
     // Ground Check Variables
     private bool isGrounded = false; // Indicates whether the character is on the ground
@@ -20,6 +21,9 @@ public class Platformer_Movement : MonoBehaviour
     private Animator animator; // The Animator component attached to the character
     private SpriteRenderer sprite; // The SpriteRenderer component attached to the character
 
+    // SFX Variables
+    public GameObject sfxPlayer;
+
 
     // ================== INITIALIZATION ==========================
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -28,6 +32,7 @@ public class Platformer_Movement : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         animator = GetComponent<Animator>();
         sprite = GetComponent<SpriteRenderer>();
+        spawnLocation = transform.position;
     }
 
     // Update is called once per frame
@@ -70,6 +75,12 @@ public class Platformer_Movement : MonoBehaviour
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce); // Then, Apply jump force
         }
         
+        // ================== RESET POSITION ==========================
+        // Reset the player's position if they fall below the threshold
+        if(transform.position.y < -5.7)
+        {
+            transform.position = spawnLocation;
+        }
     }
 
     // ================== GROUND CHECK ==========================
@@ -77,5 +88,17 @@ public class Platformer_Movement : MonoBehaviour
     {
         isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer); // Check if the character is on the ground
 
+    }
+
+
+    // ================== COIN COLLISION ==========================
+    private void OnTriggerEnter2D(Collider2D collision)
+    {
+        if(collision.CompareTag("Coin"))
+        {
+            GameObject temp = Instantiate(sfxPlayer, transform.position, Quaternion.identity);
+            Destroy(temp, 1f);
+            Destroy(collision.gameObject); // Destroy the coin when the player collides with it
+        }
     }
 }

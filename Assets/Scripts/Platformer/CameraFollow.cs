@@ -21,5 +21,7 @@ public class CameraFollow : MonoBehaviour
         // ================== CAMERA FOLLOW ==========================
         Vector3 newPos = new Vector3(target.position.x, target.position.y + yOffset, -10f); // Calculate the new position for the camera
         transform.position = Vector3.Slerp(transform.position, newPos, followSpeed * Time.deltaTime); // Smoothly move the camera towards the target
+        transform.position = new Vector3(transform.position.x, Mathf.Clamp(transform.position.y, -3f, 10000f),-10f);
+
     }
 }

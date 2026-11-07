@@ -9,6 +9,7 @@ TagManager:
   - PlayerBullet
   - GalagaPlayer
   - Enemy
+  - Coin
   layers:
   - Default
   - TransparentFX
