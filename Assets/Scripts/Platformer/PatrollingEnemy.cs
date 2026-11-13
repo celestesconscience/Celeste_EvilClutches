@@ -8,9 +8,14 @@ public class PatrollingEnemy : MonoBehaviour
     private Transform currentPoint; // The current point towards which the enemy is moving   
     public float speed = 4f; // The speed at which the enemy moves between points
 
+    // Enemy State Variables
+    public bool takingDamage = false;
+    public bool isDead = false;
+
     // Patrolling Enemy Components
     private Rigidbody2D rb; // The Rigidbody2D component attached to the enemy
     private SpriteRenderer sprite; // The SpriteRenderer component attached to the enemy
+    private Animator animator; // The Animator component attached to the enemy
 
     // ================== INITIALIZATION ==========================
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -18,6 +23,7 @@ public class PatrollingEnemy : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         sprite = GetComponent<SpriteRenderer>();
+        animator = GetComponent<Animator>();
         currentPoint = pointRight.transform; // Set the initial current point to the right point
     }
 
@@ -28,13 +34,25 @@ public class PatrollingEnemy : MonoBehaviour
         Vector2 point = currentPoint.position - transform.position; // Calculate the direction vector from the enemy's 
         // current position to the current point
 
-        if(currentPoint == pointRight) // If the current point is the right point
-        {   
-            rb.linearVelocity = new Vector2(speed, rb.linearVelocity.y); // Move the enemy to the right
-        }
-        else // If the current point is the left point
+        if(!takingDamage)
         {
-            rb.linearVelocity = new Vector2(-speed, rb.linearVelocity.y); // Move the enemy to the left
+            if(currentPoint == pointRight) // If the current point is the right point
+            {   
+                rb.linearVelocity = new Vector2(speed, rb.linearVelocity.y); // Move the enemy to the right
+            }
+            else // If the current point is the left point
+            {
+                rb.linearVelocity = new Vector2(-speed, rb.linearVelocity.y); // Move the enemy to the left
+            }
+        }
+        else
+        {
+            rb.linearVelocity = new Vector2(0, rb.linearVelocity.y);
+        }
+
+        if(isDead)
+        {
+            Destroy(gameObject);
         }
 
         if(Mathf.Abs(transform.position.x - currentPoint.position.x) < 0.5f) // If the enemy is close enough to the current point
@@ -52,4 +70,10 @@ public class PatrollingEnemy : MonoBehaviour
             }
         }
     }
-}
+
+    public void GotHit()
+    {
+        animator.Play("EnemyDeath");
+    }
+
+} // End of PatrollingEnemy class

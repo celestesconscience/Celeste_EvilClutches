@@ -24,4 +24,5 @@ public class CameraFollow : MonoBehaviour
         transform.position = new Vector3(transform.position.x, Mathf.Clamp(transform.position.y, -3f, 10000f),-10f);
 
     }
-}
+
+} // End of CameraFollow class

@@ -8,7 +8,13 @@ public class Platformer_Movement : MonoBehaviour
     public float moveSpeed = 5f; // The speed at which the character moves horizontally
     public float jumpForce = 10f; // The force applied to the character when jumping
     public float moveDir = 0f; // The direction in which the character is moving horizontally
+    public float knockbackForce = 10f;
+    private bool gettingKnockBack = false;
+
+    // Components
     private Rigidbody2D rb; // The Rigidbody2D component attached to the character
+
+    // Spawn Location
     private Vector3 spawnLocation;
 
     // Ground Check Variables
@@ -40,18 +46,21 @@ public class Platformer_Movement : MonoBehaviour
     {
         // ================== MOVEMENT ==========================
         // Handle horizontal movement input
-        if(Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.RightArrow)) moveDir= -1f; // Move left
-        if(Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.LeftArrow)) moveDir = 1f; // Move right
+        if(Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) moveDir= -1f; // Move left
+        if(Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) moveDir = 1f; // Move right
         if(
-            (!Input.GetKey(KeyCode.A) && !Input.GetKey(KeyCode.D)) || // No keys pressed
-            (Input.GetKey(KeyCode.A) && Input.GetKey(KeyCode.D)) // Both left and right keys pressed
+            (!Input.GetKey(KeyCode.A) && !Input.GetKey(KeyCode.D) && !Input.GetKey(KeyCode.LeftArrow) && !Input.GetKey(KeyCode.RightArrow)) || // No keys pressed
+            ((Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) && (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow))) // Both left and right keys pressed
         ) {
             // Stop horizontal movement if no keys are pressed or both left and right keys are pressed
             moveDir = 0;
         }
 
         // Apply horizontal movement
-        rb.linearVelocity = new Vector2(moveDir * moveSpeed, rb.linearVelocity.y);
+        if(!gettingKnockBack)
+        {
+            rb.linearVelocity = new Vector2(moveDir * moveSpeed, rb.linearVelocity.y);
+        }
 
         // ================== ANIMATION ==========================
         if(rb.linearVelocity.x < 0)
@@ -87,18 +96,36 @@ public class Platformer_Movement : MonoBehaviour
     private void FixedUpdate()
     {
         isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer); // Check if the character is on the ground
-
+        if(isGrounded)
+        {
+            gettingKnockBack = false;
+        }
     }
 
 
-    // ================== COIN COLLISION ==========================
+    // ================== COLLISION ==========================
     private void OnTriggerEnter2D(Collider2D collision)
     {
+        // Handle collision with the coin here
         if(collision.CompareTag("Coin"))
         {
             GameObject temp = Instantiate(sfxPlayer, transform.position, Quaternion.identity);
             Destroy(temp, 1f);
             Destroy(collision.gameObject); // Destroy the coin when the player collides with it
         }
+        else if(collision.CompareTag("Enemy") && isGrounded) // Handle collision with the enemy here
+        {
+            gettingKnockBack = true;
+
+            if(collision.transform.position.x < transform.position.x)
+            {
+                rb.linearVelocity = new Vector2(knockbackForce, knockbackForce);
+            }
+            else
+            {
+                rb.linearVelocity = new Vector2(-knockbackForce, knockbackForce);
+            }
+        }
     }
-}
+
+} // End of Platformer_Movement class
