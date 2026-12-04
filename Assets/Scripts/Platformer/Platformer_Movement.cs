@@ -1,6 +1,7 @@
-using NUnit.Framework;
-using Unity.ProjectAuditor.Editor.Core;
 using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.SceneManagement;
+using TMPro;
 
 public class Platformer_Movement : MonoBehaviour
 {
@@ -33,11 +34,39 @@ public class Platformer_Movement : MonoBehaviour
     public AudioClip jumpSound; // Plays when the player jumps
     public AudioClip hurtSound; // Plays when the player takes damage
 
-    // ================== SPEED BOOST VARIABLES ==================
-    private bool speedBoost = false;
-    private float normalSpeed;
-    private float speedBoostTimer = 0f;
+    // ================== POWER UP: SPEED BOOST VARIABLES ==================
+    private bool speedBoost = false; // Flag to indicate if the player has a speed boost
+    private float normalSpeed; // The normal movement speed of the player
+    private float speedBoostTimer = 0f; // Timer to track how long the speed boost lasts
 
+    // ================== SCORE VARIABLES ==================
+    public int scoreVal = 0; // Stores the player's current score
+    public TextMeshProUGUI scoreText; // Displays the score during gameplay
+    public TextMeshProUGUI finalScoreText; // Displays the final score on Game Over
+
+    // ================== HEALTH VARIABLES ==================
+    public int livesremaining = 3; // Number of hearts remaining
+    public Image[] lives; // References to the heart UI images
+
+    // ================== DAMAGE COOLDOWN ==================
+    public float damageCooldown = 1.5f; // Time in seconds before the player can take damage again
+    private float damageTimer = 0f; // Timer to track how long since the player last took damage
+
+    // ================== HEALTH SFX ==================
+    public AudioClip heartLostSound;
+    public AudioClip gameOverSound;
+
+    // ================== GAME OVER ==================
+    public GameObject gameOverOverlay;
+
+    // ================== LEVEL COMPLETE ==================
+    public GameObject levelCompleteOverlay;
+    public TextMeshProUGUI levelCompleteScoreText;
+    public AudioClip levelCompleteSound;
+    private bool levelCompleted = false;
+
+    // ================== BACKGROUND MUSIC ==================
+    public AudioSource backgroundMusic;
 
     // ================== INITIALIZATION ==========================
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -48,6 +77,10 @@ public class Platformer_Movement : MonoBehaviour
         sprite = GetComponent<SpriteRenderer>();
         spawnLocation = transform.position;
         normalSpeed = moveSpeed; // Store the player's original speed
+        gameOverOverlay.SetActive(false); // Hide Game Over at the start
+        Time.timeScale = 1f; // Make sure the game is running
+        scoreText.text = "SCORE: " + scoreVal; // Display the starting score
+        levelCompleteOverlay.SetActive(false); // Hide Level Complete overlay
     }
 
     // Update is called once per frame
@@ -108,11 +141,26 @@ public class Platformer_Movement : MonoBehaviour
             AudioSource.PlayClipAtPoint(jumpSound, transform.position, 1f);
         }
         
-        // ================== RESET POSITION ==========================
-        // Reset the player's position if they fall below the threshold
-        if(transform.position.y < -5.7)
+        // ================== RESPAWN PLAYER ==================
+        if(transform.position.y < -5.7f)
         {
-            transform.position = spawnLocation;
+            // Remove one heart for falling off the map
+            LoseHeart();
+
+            // Only respawn if the player still has lives
+            if(livesremaining > 0)
+            {
+                // Detach from moving platforms
+                transform.SetParent(null); // Detach GameObject from any parent (moving platform) to avoid inheriting its movement
+                // This is so that the player doesn't get stuck on a moving platform after respawning (since it became a child)
+
+                // Return to the starting position
+                transform.position = spawnLocation;
+
+                // Reset movement and knockback
+                rb.linearVelocity = Vector2.zero;
+                gettingKnockBack = false;
+            }
         }
 
         // ================== SPEED BOOST TIMER ==================
@@ -126,6 +174,18 @@ public class Platformer_Movement : MonoBehaviour
                 speedBoostTimer = 0;
                 moveSpeed = normalSpeed; // Restore normal movement speed
             }
+        }
+
+        // ================== DAMAGE COOLDOWN ==================
+        if(damageTimer > 0)
+        {
+            damageTimer -= Time.deltaTime;
+        }
+
+        // Stop player controls when all lives are lost
+        if(livesremaining <= 0 || levelCompleted)
+        {
+            return; // Stop player controls when game ends
         }
     }
 
@@ -158,24 +218,40 @@ public class Platformer_Movement : MonoBehaviour
         // Handle collision with the coin here
         if(collision.CompareTag("Coin"))
         {
+            AddScore(100); // Add 100 points to the player's score when collecting a coin
+
             GameObject temp = Instantiate(sfxPlayer, transform.position, Quaternion.identity);
             Destroy(temp, 1f);
             Destroy(collision.gameObject); // Destroy the coin when the player collides with it
         }
-        else if(collision.CompareTag("Enemy") && (isGrounded || isOnPlatform)) // Handle collision with the enemy here
+        
+        else if(collision.CompareTag("Enemy") &&
+                (isGrounded || isOnPlatform) &&
+                damageTimer <= 0 &&
+                livesremaining > 0)
         {
-            gettingKnockBack = true;
+            // Remove one heart
+            LoseHeart();
 
-            // Play hurt sound when the player gets knocked back
-            AudioSource.PlayClipAtPoint(hurtSound, transform.position, 1f);
-
-            if(collision.transform.position.x < transform.position.x)
+            // Play hurt sound
+            if(hurtSound != null)
             {
-                rb.linearVelocity = new Vector2(knockbackForce, knockbackForce);
+                AudioSource.PlayClipAtPoint(hurtSound, transform.position, 1f);
             }
-            else
+
+            // Only apply knockback if the player is still alive
+            if(livesremaining > 0)
             {
-                rb.linearVelocity = new Vector2(-knockbackForce, knockbackForce);
+                gettingKnockBack = true;
+
+                if(collision.transform.position.x < transform.position.x)
+                {
+                    rb.linearVelocity = new Vector2(knockbackForce, knockbackForce);
+                }
+                else
+                {
+                    rb.linearVelocity = new Vector2(-knockbackForce, knockbackForce);
+                }
             }
         }
     }
@@ -188,5 +264,111 @@ public class Platformer_Movement : MonoBehaviour
         moveSpeed = normalSpeed * multiplier;
 
         print("Speed Boost Activated!");
+    }
+
+    // ================== LOSE HEART ==================
+    public void LoseHeart()
+    {
+        if(livesremaining > 0)
+        {
+            // Remove one life
+            livesremaining -= 1;
+
+            // Hide the corresponding heart image
+            lives[livesremaining].enabled = false;
+
+            // Start damage cooldown
+            damageTimer = damageCooldown;
+
+            // Play heart lost sound
+            if(heartLostSound != null)
+            {
+                AudioSource.PlayClipAtPoint(heartLostSound, transform.position, 1f);
+            }
+
+            // Check if the player has run out of lives
+            if(livesremaining <= 0)
+            {
+                GameOver();
+            }
+        }
+    }
+
+    // ================== GAME OVER ==================
+    public void GameOver()
+    {
+        // Stop player movement
+        rb.linearVelocity = Vector2.zero;
+
+        // Display final score
+        finalScoreText.text = "Final Score: " + scoreVal;
+
+        // Stop background music
+         if(backgroundMusic != null)
+        {
+            backgroundMusic.Stop();
+        }
+
+        // Display Game Over screen
+        gameOverOverlay.SetActive(true);
+
+        // Play Game Over sound
+        if(gameOverSound != null)
+        {
+            AudioSource.PlayClipAtPoint(gameOverSound, transform.position, 1f);
+        }
+
+        // Freeze gameplay
+        Time.timeScale = 0f;
+    }
+
+    // ================== RESTART GAME ==================
+    public void RestartGame()
+    {
+        // Resume time
+        Time.timeScale = 1f;
+
+        // Reload the current scene
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    // ================== ADD SCORE ==================
+    public void AddScore(int points)
+    {
+        scoreVal += points; // Add points to the player's current score
+        scoreText.text = "SCORE: " + scoreVal; // Update the score UI
+    }
+
+    // ================== LEVEL COMPLETE ==================
+    public void CompleteLevel()
+    {
+        if(!levelCompleted && livesremaining > 0)
+        {
+            levelCompleted = true; // Mark the level as completed
+
+            // Stop player movement
+            rb.linearVelocity = Vector2.zero;
+
+            // Display final score
+            levelCompleteScoreText.text = "Final Score: " + scoreVal;
+
+            // Show Level Complete overlay
+            levelCompleteOverlay.SetActive(true);
+
+            // Stop background music
+            if(backgroundMusic != null)
+            {
+                backgroundMusic.Stop();
+            }
+
+            // Play victory sound
+            if(levelCompleteSound != null)
+            {
+                AudioSource.PlayClipAtPoint(levelCompleteSound, transform.position, 1f);
+            }
+
+            // Freeze the game
+            Time.timeScale = 0f;
+        }
     }
 } // End of Platformer_Movement class

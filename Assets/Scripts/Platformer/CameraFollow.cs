@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class CameraFollow : MonoBehaviour
 {
-    // Camera Follow Variables
+    // ================== CAMERA FOLLOW VARIABLES ==================
     public float followSpeed = 2f; // The speed at which the camera follows the target
     public Transform target; // The target that the camera follows
     public float yOffset = -4;
@@ -24,5 +24,4 @@ public class CameraFollow : MonoBehaviour
         transform.position = new Vector3(transform.position.x, Mathf.Clamp(transform.position.y, -3f, 10000f),-10f);
 
     }
-
 } // End of CameraFollow class

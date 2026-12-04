@@ -13,24 +13,29 @@ public class FootCollider : MonoBehaviour
         player = GetComponentInParent<Rigidbody2D>();
     }
 
-    // Update is called once per frame
-    void Update()
-    {
-        
-    }
-
     // ======================== COLLISION ========================
     private void OnTriggerEnter2D(Collider2D collision)
     {
         // Handle collision with the foot collider here
         if(collision.gameObject.CompareTag("Enemy") && player.linearVelocity.y < 0)
         {
-            player.linearVelocity = new Vector2(player.linearVelocity.x, jumpForce);
-            if(collision.GetComponent<PatrollingEnemy>())
+            PatrollingEnemy enemy = collision.GetComponent<PatrollingEnemy>();
+
+            // Check if the enemy has not alredy been defeated
+            if(enemy != null && !enemy.takingDamage && !enemy.isDead)
             {
-                collision.GetComponent<PatrollingEnemy>().GotHit();
+                // Bounce the player upweard
+                player.linearVelocity = new Vector2(player.linearVelocity.x, jumpForce);
+                
+                // Mark the enemy as taking damage
+                enemy.takingDamage = true;
+
+                // Play the enemy's death animation and sound effect
+                enemy.GotHit();
+
+                // Award points to the player for defeating the enemy
+                player.GetComponent<Platformer_Movement>().AddScore(200);
             }
         }
     }
-
 } // End of FootCollider class

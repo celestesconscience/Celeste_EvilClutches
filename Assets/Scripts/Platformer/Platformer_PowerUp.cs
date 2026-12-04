@@ -46,7 +46,6 @@ public class Platformer_PowerUp : MonoBehaviour
         }
     }
 
-
     // ================== COLLISION ==================
     private void OnCollisionEnter2D(Collision2D collision)
     {

@@ -2,17 +2,17 @@ using UnityEngine;
 
 public class PatrollingEnemy : MonoBehaviour
 {
-    // Patrolling Enemy Movement Variables
+    // ================== PATROLLING ENEMY VARIABLES ==================
     public Transform pointLeft; // The first point between which the enemy patrols
     public Transform pointRight; // The second point between which the enemy patrols
     private Transform currentPoint; // The current point towards which the enemy is moving   
     public float speed = 4f; // The speed at which the enemy moves between points
 
-    // Enemy State Variables
+    // ================== ENEMY STATE VARIABLES ==================
     public bool takingDamage = false;
     public bool isDead = false;
 
-    // Patrolling Enemy Components
+    // ================== PATROLLING ENEMY COMPONENTS ==================
     private Rigidbody2D rb; // The Rigidbody2D component attached to the enemy
     private SpriteRenderer sprite; // The SpriteRenderer component attached to the enemy
     private Animator animator; // The Animator component attached to the enemy
@@ -34,6 +34,7 @@ public class PatrollingEnemy : MonoBehaviour
         Vector2 point = currentPoint.position - transform.position; // Calculate the direction vector from the enemy's 
         // current position to the current point
 
+        // Move the enemy towards the current point if it is not taking damage
         if(!takingDamage)
         {
             if(currentPoint == pointRight) // If the current point is the right point
@@ -45,16 +46,19 @@ public class PatrollingEnemy : MonoBehaviour
                 rb.linearVelocity = new Vector2(-speed, rb.linearVelocity.y); // Move the enemy to the left
             }
         }
+        // If the enemy is taking damage, stop its movement
         else
         {
-            rb.linearVelocity = new Vector2(0, rb.linearVelocity.y);
+            rb.linearVelocity = new Vector2(0, rb.linearVelocity.y); // Stop the enemy's horizontal movement
         }
 
+        // If the enemy is dead, destroy it
         if(isDead)
         {
             Destroy(gameObject);
         }
 
+        //================== SWITCHING PATROLLING POINTS ==========================
         if(Mathf.Abs(transform.position.x - currentPoint.position.x) < 0.5f) // If the enemy is close enough to the current point
         {
             // Switch to the other point for patrolling
@@ -71,9 +75,9 @@ public class PatrollingEnemy : MonoBehaviour
         }
     }
 
+    // ================== ENEMY TAKES DAMAGE ==========================
     public void GotHit()
     {
         animator.Play("EnemyDeath");
     }
-
 } // End of PatrollingEnemy class
