@@ -4,31 +4,39 @@ using UnityEngine;
 
 public class Platformer_Movement : MonoBehaviour
 {
-    // Movement Variables
+
+    // ================== PLAYER VARIABLES ==================
     public float moveSpeed = 5f; // The speed at which the character moves horizontally
     public float jumpForce = 10f; // The force applied to the character when jumping
     public float moveDir = 0f; // The direction in which the character is moving horizontally
     public float knockbackForce = 10f;
     private bool gettingKnockBack = false;
 
-    // Components
-    private Rigidbody2D rb; // The Rigidbody2D component attached to the character
-
-    // Spawn Location
+    // ================== SPAWN VARIABLES ==================
     private Vector3 spawnLocation;
 
-    // Ground Check Variables
+    // ================== GROUND CHECK VARIABLES ==================
     private bool isGrounded = false; // Indicates whether the character is on the ground
+    private bool isOnPlatform = false; // Indicates whether the character is on a moving platform
     public Transform groundCheck; // The point from which the ground check is performed
     public float groundCheckRadius = 0.2f; // The radius of the ground check
     public LayerMask groundLayer; // The layer mask for the ground
+    public LayerMask platformLayer; // The layer mask for the moving platforms
 
-    // Player Animation Variables
+    // ================== COMPONENTS ==================
+    private Rigidbody2D rb; // The Rigidbody2D component attached to the character
     private Animator animator; // The Animator component attached to the character
     private SpriteRenderer sprite; // The SpriteRenderer component attached to the character
 
-    // SFX Variables
+    // ================== SFX VARIABLES ==================
     public GameObject sfxPlayer;
+    public AudioClip jumpSound; // Plays when the player jumps
+    public AudioClip hurtSound; // Plays when the player takes damage
+
+    // ================== SPEED BOOST VARIABLES ==================
+    private bool speedBoost = false;
+    private float normalSpeed;
+    private float speedBoostTimer = 0f;
 
 
     // ================== INITIALIZATION ==========================
@@ -39,6 +47,7 @@ public class Platformer_Movement : MonoBehaviour
         animator = GetComponent<Animator>();
         sprite = GetComponent<SpriteRenderer>();
         spawnLocation = transform.position;
+        normalSpeed = moveSpeed; // Store the player's original speed
     }
 
     // Update is called once per frame
@@ -74,14 +83,29 @@ public class Platformer_Movement : MonoBehaviour
 
         animator.SetFloat("Speed", Mathf.Abs(rb.linearVelocity.x)); // Update the animator with the absolute value of 
         // moveDir to reflect movement speed
-        animator.SetBool("IsJumping", !isGrounded); // Update the animator with the jumping state based on 
-        // whether the character is grounded
+
+        if(isGrounded || isOnPlatform)
+        {
+            animator.SetBool("IsJumping", false); // Update the animator with the jumping state based on 
+            // whether the character is grounded
+        }
+        else
+        {
+            animator.SetBool("IsJumping", true); // Update the animator with the jumping state based on 
+            // whether the character is grounded
+        }
+
+        // animator.SetBool("IsJumping", !isGrounded); // Update the animator with the jumping state based on 
+        // // whether the character is grounded
 
         // ================== JUMP ==========================
         // Handle jump input
-        if(Input.GetKeyDown(KeyCode.Space) && isGrounded) // If the space key is pressed and the character is on the ground
+        if(Input.GetKeyDown(KeyCode.Space) && (isGrounded || isOnPlatform)) // If the space key is pressed and the character is on the ground or a moving platform
         {
             rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce); // Then, Apply jump force
+
+            // Play jump sound effect
+            AudioSource.PlayClipAtPoint(jumpSound, transform.position, 1f);
         }
         
         // ================== RESET POSITION ==========================
@@ -90,12 +114,37 @@ public class Platformer_Movement : MonoBehaviour
         {
             transform.position = spawnLocation;
         }
+
+        // ================== SPEED BOOST TIMER ==================
+        if(speedBoost)
+        {
+            speedBoostTimer -= Time.deltaTime;
+
+            if(speedBoostTimer <= 0)
+            {
+                speedBoost = false;
+                speedBoostTimer = 0;
+                moveSpeed = normalSpeed; // Restore normal movement speed
+            }
+        }
     }
 
     // ================== GROUND CHECK ==========================
     private void FixedUpdate()
     {
         isGrounded = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer); // Check if the character is on the ground
+        isOnPlatform = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, platformLayer); // Check if the character is on a moving platform
+        
+        Collider2D platform = Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, platformLayer); // Check if the character is on a moving platform
+        if(isOnPlatform)
+        {
+            transform.SetParent(platform.transform); // Set the character's parent to the moving platform to follow its movement
+        }
+        else
+        {
+            transform.SetParent(null); // Reset the character's parent to null when not on a moving platform
+        }
+
         if(isGrounded)
         {
             gettingKnockBack = false;
@@ -113,9 +162,12 @@ public class Platformer_Movement : MonoBehaviour
             Destroy(temp, 1f);
             Destroy(collision.gameObject); // Destroy the coin when the player collides with it
         }
-        else if(collision.CompareTag("Enemy") && isGrounded) // Handle collision with the enemy here
+        else if(collision.CompareTag("Enemy") && (isGrounded || isOnPlatform)) // Handle collision with the enemy here
         {
             gettingKnockBack = true;
+
+            // Play hurt sound when the player gets knocked back
+            AudioSource.PlayClipAtPoint(hurtSound, transform.position, 1f);
 
             if(collision.transform.position.x < transform.position.x)
             {
@@ -128,4 +180,13 @@ public class Platformer_Movement : MonoBehaviour
         }
     }
 
+    // ================== ACTIVATE SPEED BOOST ==================
+    public void ActivateSpeedBoost(float multiplier, float duration)
+    {
+        speedBoost = true;
+        speedBoostTimer = duration;
+        moveSpeed = normalSpeed * multiplier;
+
+        print("Speed Boost Activated!");
+    }
 } // End of Platformer_Movement class
