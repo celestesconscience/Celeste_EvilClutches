@@ -16,6 +16,11 @@ public class Platformer_Movement : MonoBehaviour
     // ================== SPAWN VARIABLES ==================
     private Vector3 spawnLocation;
 
+    // ================== CHECKPOINT UI ==================
+    public GameObject checkpointReachedText;
+    public float checkpointNotificationDuration = 2f;
+    private float checkpointTimer = 0f;
+
     // ================== GROUND CHECK VARIABLES ==================
     private bool isGrounded = false; // Indicates whether the character is on the ground
     private bool isOnPlatform = false; // Indicates whether the character is on a moving platform
@@ -35,9 +40,18 @@ public class Platformer_Movement : MonoBehaviour
     public AudioClip hurtSound; // Plays when the player takes damage
 
     // ================== POWER UP: SPEED BOOST VARIABLES ==================
-    private bool speedBoost = false; // Flag to indicate if the player has a speed boost
-    private float normalSpeed; // The normal movement speed of the player
-    private float speedBoostTimer = 0f; // Timer to track how long the speed boost lasts
+    private bool speedBoost = false;
+    private float normalSpeed;
+    private float speedBoostTimer = 0f;
+
+    // ================== SPEED BOOST UI ==================
+    public GameObject speedBoostActivatedText;
+    public GameObject speedBoostPanel;
+    public TextMeshProUGUI speedBoostTimerText;
+
+    // Activation notification timer
+    public float notificationDuration = 2f;
+    private float notificationTimer = 0f;
 
     // ================== SCORE VARIABLES ==================
     public int scoreVal = 0; // Stores the player's current score
@@ -81,11 +95,20 @@ public class Platformer_Movement : MonoBehaviour
         Time.timeScale = 1f; // Make sure the game is running
         scoreText.text = "SCORE: " + scoreVal; // Display the starting score
         levelCompleteOverlay.SetActive(false); // Hide Level Complete overlay
+        checkpointReachedText.SetActive(false); // Hide checkpoint notification at the start
+        speedBoostActivatedText.SetActive(false); // Hide speed boost UI at the start
+        speedBoostPanel.SetActive(false);
     }
 
     // Update is called once per frame
     void Update()
     {
+        // Stop player controls when paused or when the game ends
+        if(livesremaining <= 0 || levelCompleted || Time.timeScale == 0f)
+        {
+            return;
+        }
+
         // ================== MOVEMENT ==========================
         // Handle horizontal movement input
         if(Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) moveDir= -1f; // Move left
@@ -166,13 +189,48 @@ public class Platformer_Movement : MonoBehaviour
         // ================== SPEED BOOST TIMER ==================
         if(speedBoost)
         {
+            // Count down the remaining boost duration
             speedBoostTimer -= Time.deltaTime;
 
+            // Update the countdown text
+            speedBoostTimerText.text = Mathf.Max(0f, speedBoostTimer).ToString("F1") + "s";
+
+            // Check if the speed boost has expired
             if(speedBoostTimer <= 0)
             {
                 speedBoost = false;
-                speedBoostTimer = 0;
-                moveSpeed = normalSpeed; // Restore normal movement speed
+                speedBoostTimer = 0f;
+
+                // Restore normal movement speed
+                moveSpeed = normalSpeed;
+
+                // Hide the speed boost UI
+                speedBoostPanel.SetActive(false);
+                speedBoostActivatedText.SetActive(false);
+                notificationTimer = 0f;
+            }
+        }
+
+        // ================== SPEED BOOST NOTIFICATION ==================
+        if(notificationTimer > 0)
+        {
+            notificationTimer -= Time.deltaTime;
+
+            // Hide the activation message after two seconds
+            if(notificationTimer <= 0)
+            {
+                speedBoostActivatedText.SetActive(false);
+            }
+        }
+
+        // ================== CHECKPOINT NOTIFICATION ==================
+        if(checkpointTimer > 0)
+        {
+            checkpointTimer -= Time.deltaTime;
+
+            if(checkpointTimer <= 0)
+            {
+                checkpointReachedText.SetActive(false);
             }
         }
 
@@ -182,11 +240,6 @@ public class Platformer_Movement : MonoBehaviour
             damageTimer -= Time.deltaTime;
         }
 
-        // Stop player controls when all lives are lost
-        if(livesremaining <= 0 || levelCompleted)
-        {
-            return; // Stop player controls when game ends
-        }
     }
 
     // ================== GROUND CHECK ==========================
@@ -215,8 +268,26 @@ public class Platformer_Movement : MonoBehaviour
     // ================== COLLISION ==========================
     private void OnTriggerEnter2D(Collider2D collision)
     {
+        // Update the player's respawn location
+        // ================== CHECKPOINT COLLISION ==================
+        if(collision.CompareTag("Checkpoint"))
+        {
+            // Only activate if this is a different checkpoint
+            if(spawnLocation != collision.transform.position)
+            {
+                // Update respawn location
+                spawnLocation = collision.transform.position;
+
+                // Show checkpoint notification
+                checkpointReachedText.SetActive(true);
+                checkpointTimer = checkpointNotificationDuration;
+
+                print("Checkpoint Activated!");
+            }
+        }
+
         // Handle collision with the coin here
-        if(collision.CompareTag("Coin"))
+        else if(collision.CompareTag("Coin"))
         {
             AddScore(100); // Add 100 points to the player's score when collecting a coin
 
@@ -256,12 +327,22 @@ public class Platformer_Movement : MonoBehaviour
         }
     }
 
+
     // ================== ACTIVATE SPEED BOOST ==================
     public void ActivateSpeedBoost(float multiplier, float duration)
     {
+        // Activate the speed boost
         speedBoost = true;
         speedBoostTimer = duration;
         moveSpeed = normalSpeed * multiplier;
+
+        // Show the activation notification
+        speedBoostActivatedText.SetActive(true);
+        notificationTimer = notificationDuration;
+
+        // Show the countdown panel
+        speedBoostPanel.SetActive(true);
+        speedBoostTimerText.text = speedBoostTimer.ToString("F1") + "s";
 
         print("Speed Boost Activated!");
     }

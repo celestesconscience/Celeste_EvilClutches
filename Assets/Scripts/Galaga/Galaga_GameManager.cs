@@ -107,7 +107,7 @@ public class Galaga_GameManager : MonoBehaviour
     public void GameOverMethod()
     {
         // Update the Game Over score with the player's final score
-        gameOverScoreText.text = "SCORE: " + GameObject.Find("Player").GetComponent<Galaga_PlayerMovement>().scoreVal;
+        gameOverScoreText.text = "Final Score: " + GameObject.Find("Player").GetComponent<Galaga_PlayerMovement>().scoreVal;
         
         // Show the Game Over Overlay
         gameOverOverlay.SetActive(true);
@@ -119,9 +119,10 @@ public class Galaga_GameManager : MonoBehaviour
         Time.timeScale = 0;
     }
 
-    // Quits the game
-    public void QuitGameMethod()
+    // Returns to the main menu
+    public void MainMenuMethod()
     {
-        Application.Quit(); // Quit the application
+        Time.timeScale = 1f;
+        SceneManager.LoadScene("MainMenu");
     }
 }
