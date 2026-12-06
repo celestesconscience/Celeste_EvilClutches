@@ -163,6 +163,7 @@ MonoBehaviour:
   speed: 4
   takingDamage: 0
   isDead: 0
+  enemyDeathSound: {fileID: 8300000, guid: 82f02130c3a23420182a1e1807f6bc1b, type: 3}
 --- !u!70 &8620944578101542924
 CapsuleCollider2D:
   m_ObjectHideFlags: 0

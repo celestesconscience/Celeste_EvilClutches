@@ -1,11 +1,13 @@
 using UnityEngine;
 
+//ProjectileMovement Class and Functions
 public class EC_ProjectileMove : MonoBehaviour // <-- MonoBehaviour allows Unity to attach script to a GameObject
 {
-
+    // =================== VARIABLES ===================
     public float speed = 6; // <-- Speed of the projectile's movement
     public int points = 100; // <-- Points awarded to the player when the projectile is collected
 
+    // =================== UPDATE ===================
     // Update is called once per frame
     void Update()
     {

@@ -17,6 +17,9 @@ public class PatrollingEnemy : MonoBehaviour
     private SpriteRenderer sprite; // The SpriteRenderer component attached to the enemy
     private Animator animator; // The Animator component attached to the enemy
 
+    // ================== SFX ==================
+    public AudioClip enemyDeathSound;
+
     // ================== INITIALIZATION ==========================
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -79,5 +82,11 @@ public class PatrollingEnemy : MonoBehaviour
     public void GotHit()
     {
         animator.Play("EnemyDeath");
+
+        // Play enemy death sound
+        if(enemyDeathSound != null)
+        {
+            AudioSource.PlayClipAtPoint(enemyDeathSound, transform.position, 1f);
+        }
     }
 } // End of PatrollingEnemy class

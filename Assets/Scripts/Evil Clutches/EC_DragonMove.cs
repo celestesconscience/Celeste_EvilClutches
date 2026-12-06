@@ -1,4 +1,3 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -6,40 +5,43 @@ using UnityEngine.UI;
 public class EC_DragonMove : MonoBehaviour // <-- MonoBehaviour allows Unity to attach script to a GameObject. 
                                        // class acts as a container for the code that will control the dragon's movement and behavior
 {
-    // Variables
+    // =================== VARIABLES ===================
     public float speed = 5; // <-- Speed of the dragon's movement
     public bool goingUp = true; // <-- Direction of the dragon's movement
     public int dragonHealth = 100; // <-- Health variable for dragon
-    public EC_PlayerMovement player; // <-- Reference to the Player's PlayerMovement component, assigned in the Unity Inspector
+    public EC_PlayerMovement player; // Reference to the player for the final score
+    public EC_GameManager gameManager; // Reference to the scene GameManager
 
-    // Import Text and Sound and UI
+    // =================== UI ===================
     public Slider healthBar; // <-- Brings health bar asset
-    public GameObject gameOverUI;
-    public TextMeshProUGUI youWin; // <-- Brings 'you win' text object
-    public AudioSource winSound; // <-- Audio source for the win sound
-    public AudioSource bgMusic; 
 
-    // Timer Variables
+    // =================== SPAWNING ===================
     private float ratTimer = 0; // <-- Timer for spawning rats
     private float fireballTimer = 0; // <-- Timer for spawning fireballs
     private float ratWaitTime = 3; // <-- Time interval for spawning rats
     private float fireballWaitTime = 5; // <-- Time interval for spawning fireballs
 
-    // Prefabs
+    // =================== PREFABS ===================
     public GameObject ratPrefab; // <-- Prefab for the rat GameObject
     public GameObject fireballPrefab; // <-- Prefab for the fireball GameObject
 
+    // =================== INITIALIZATION ===================
     // Start is called when game starts
     void Start()
     {
         healthBar.value = dragonHealth;
-        gameOverUI.SetActive(false);
-        youWin.gameObject.SetActive(false);
     }
 
     // Update is called once per frame
     void Update()
     {
+        // =================== GAME STATE CHECK ===================
+
+        // Stop dragon movement and attacks while paused or after the game ends
+        if(Time.timeScale == 0f || gameManager.gameEnded) return;
+
+        // =================== SPAWNING ===================
+
         //Spawning Rat & Fireball
         ratTimer += Time.deltaTime; // <-- Increment the rat timer by the time elapsed since the last frame
         fireballTimer += Time.deltaTime; // <-- Increment the fireball timer by the time elapsed since the last frame
@@ -57,6 +59,8 @@ public class EC_DragonMove : MonoBehaviour // <-- MonoBehaviour allows Unity to 
             fireballTimer = 0;
             fireballWaitTime = Random.Range(1f, 3f);
         }
+
+        // =================== DRAGON MOVEMENT ===================
 
         // Traveling up
         transform.Translate(transform.up * speed * Time.deltaTime);
@@ -76,9 +80,13 @@ public class EC_DragonMove : MonoBehaviour // <-- MonoBehaviour allows Unity to 
         }
     }
 
+    // =================== DAMAGE HANDLING ===================
+    
     // Function to handle damage taken by the dragon
     private void OnTriggerEnter2D(Collider2D collision) // <-- Function that is called when the player collides with another object
     {
+        if(Time.timeScale == 0f || gameManager.gameEnded) return;
+
         if(collision.gameObject.CompareTag("PlayerProjectile")) // <-- Check if the collided object has the tag "PlayerProjectile"
         {      
             if(collision.gameObject.GetComponent<EC_PlayerProjectileMove>() != null) // <-- Check if the collided object has a BatSpitMove component
@@ -91,14 +99,11 @@ public class EC_DragonMove : MonoBehaviour // <-- MonoBehaviour allows Unity to 
     // When dragon health is 0, win stuff happens
         if(dragonHealth <= 0)
         {
-            gameOverUI.SetActive(true);
-            youWin.gameObject.SetActive(true);
+            // Tell the GameManager the player won
+            gameManager.EndGame(true, player.scoreVal);
 
-            bgMusic.Stop(); // <-- Stop the background music when the dragon is defeated
-            winSound.Play(); // <-- Play sound
-            player.enabled = false; // <-- Disable the PlayerMovement script so the player can no longer move or shoot
-
-            Destroy(gameObject,.1f); // <-- Destroy the Dragon 
+            // Remove the dragon immediately, even though time is frozen
+            Destroy(gameObject);
         }
     }
-}  
+}

@@ -9,6 +9,9 @@ public class Platformer_GameManager : MonoBehaviour
     public GameObject gameOverOverlay;
     public GameObject levelCompleteOverlay;
 
+    // ================== AUDIO ==================
+    public AudioSource bgMusic;
+
     // ================== INITIALIZATION ==================
     void Start()
     {
@@ -48,36 +51,63 @@ public class Platformer_GameManager : MonoBehaviour
     // ================== PAUSE MENU ==================
     public void PauseMenuMethod()
     {
-        // Prevent opening the pause menu after the game ends
+        // Prevent opening the Pause menu after the game ends
         if(gameOverOverlay.activeSelf || levelCompleteOverlay.activeSelf)
         {
             return;
         }
 
-        pauseOverlay.SetActive(!pauseOverlay.activeSelf);
+        // If Controls is open, return to Pause without resuming
+        if(controlsOverlay.activeSelf)
+        {
+            CloseControlsMethod();
+            return;
+        }
 
         if(pauseOverlay.activeSelf)
         {
-            Time.timeScale = 0f;
+            ResumeMethod();
         }
         else
         {
-            Time.timeScale = 1f;
+            pauseOverlay.SetActive(true);
+            Time.timeScale = 0f;
+
+            // Pause background music
+            if(bgMusic != null)
+            {
+                bgMusic.Pause();
+            }
         }
     }
 
     // ================== RESUME GAME ==================
     public void ResumeMethod()
     {
+        if(gameOverOverlay.activeSelf || levelCompleteOverlay.activeSelf)
+        {
+            return;
+        }
+
         pauseOverlay.SetActive(false);
         controlsOverlay.SetActive(false);
-
         Time.timeScale = 1f;
+
+        // Resume music from where it was paused
+        if(bgMusic != null)
+        {
+            bgMusic.UnPause();
+        }
     }
 
     // ================== OPEN CONTROLS ==================
     public void OpenControlsMethod()
     {
+        if(gameOverOverlay.activeSelf || levelCompleteOverlay.activeSelf)
+        {
+            return;
+        }
+
         if(pauseOverlay.activeSelf)
         {
             pauseOverlay.SetActive(false);
@@ -90,6 +120,11 @@ public class Platformer_GameManager : MonoBehaviour
     // ================== CLOSE CONTROLS ==================
     public void CloseControlsMethod()
     {
+        if(gameOverOverlay.activeSelf || levelCompleteOverlay.activeSelf)
+        {
+            return;
+        }
+
         controlsOverlay.SetActive(false);
         pauseOverlay.SetActive(true);
 
